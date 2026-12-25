@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Katalog Toko Sembako</title>
+  <title>Toko Nusaibah</title>
   <style>
     :root {
       --red: #D71920;
@@ -27,7 +27,7 @@
     header {
       background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
       color: #fff;
-      padding: 14px 14px;
+      padding: 12px 14px 14px;
       position: sticky;
       top: 0;
       z-index: 30;
@@ -36,22 +36,48 @@
     .header-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       margin-bottom: 10px;
-      gap: 8px;
+      gap: 10px;
     }
-    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
     .brand-badge {
       background: var(--yellow);
       color: var(--navy);
       font-weight: 900;
       font-size: 13px;
-      padding: 5px 8px;
+      padding: 4px 8px;
       border-radius: 6px;
       letter-spacing: 0.3px;
+      line-height: 1.1;
     }
-    header h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.2px; white-space: nowrap; }
-    .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .brand-address {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #fef2f2;
+      line-height: 1.25;
+      word-wrap: break-word;
+    }
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
     .hdr-btn {
       background: rgba(255, 255, 255, 0.22);
       border: 1.5px solid rgba(255, 255, 255, 0.45);
@@ -61,6 +87,7 @@
       font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
     .search-box {
       width: 100%;
@@ -96,7 +123,7 @@
       background: #fff;
       border-bottom: 1.5px solid var(--border);
       position: sticky;
-      top: 108px;
+      top: 122px;
       z-index: 20;
       margin-top: 10px;
     }
@@ -286,8 +313,10 @@
 <header>
   <div class="header-top">
     <div class="brand">
-      <span class="brand-badge">TOKO NUSAIBAH</span>
-      <h1>Perumahan BTN Benteng Gowa Residence B/24</h1>
+      <div class="brand-title-row">
+        <span class="brand-badge">TOKO NUSAIBAH</span>
+      </div>
+      <p class="brand-address">Perumahan BTN Benteng Gowa</p>
     </div>
     <div class="header-actions">
       <button class="hdr-btn" id="openHistoryBtn">Riwayat</button>
@@ -401,7 +430,7 @@
   const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzywJTTdFo7RwRnagpH3fqzGFEKVl45dkyQrF3Msd6xgQTnLn6ItzUn4LN_JhuMQPFiyg/exec';
   const INFO_TRANSFER = 'Bank BRI/BCA/Mandiri a.n. Nama Anda - No. Rek: 1234567890';
   const INFO_QRIS = 'Scan kode QRIS di atas menggunakan e-wallet atau m-banking.';
-  const QRIS_IMG_URL = 'https://via.placeholder.com/300x300.png?text=GANTI+DENGAN+GAMBAR+QRIS';
+  const QRIS_IMG_URL = 'qris.jpg';
 
   // === DAFTAR TARIF ONGKIR PER JARAK / AREA ===
   const DAFTAR_ONGKIR = [
