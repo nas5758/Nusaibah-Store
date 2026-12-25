@@ -492,7 +492,9 @@
       try {
         const res = await fetch(SCRIPT_URL);
         const data = await res.json();
-        if (Array.isArray(data) && data.length) products = data;
+        if (Array.isArray(data) && data.length) {
+  products = data.map(p => ({ ...p, ID: p.SKU || p.ID }));
+}
       } catch (e) {
         console.error('Gagal memuat dari Google Sheets, pakai data lokal:', e);
       }
