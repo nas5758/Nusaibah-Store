@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Toko Nusaibah</title>
   <style>
-    :root {
+    :root { 	
       --red: #D71920;
       --red-dark: #b31218;
       --red-soft: #fde8e9;
@@ -307,6 +307,13 @@
       border-radius: 7px; font-size: 13.5px; font-weight: 700; cursor: pointer;
     }
   </style>
+<link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#D71920" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Toko Nusaibah" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
 </head>
 <body>
 
@@ -884,7 +891,9 @@ Catatan: ${catatan}`;
       renderHistory();
     }
   });
-
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(console.error);
+}
   loadProducts();
 </script>
 </body>
