@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Panel Owner - Kelola Pesanan</title>
+  <style>
+    :root {
+      --navy: #0B4A91;
+      --red: #D71920;
+      --red-soft: #fde8e9;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    header {
+      background: var(--navy); color: #fff; padding: 14px 16px;
+      position: sticky; top: 0; z-index: 20; display: flex;
+      justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 16px; font-weight: 800; }
+    .btn-refresh {
+      background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
+      color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    .filters {
+      display: flex; gap: 6px; overflow-x: auto; padding: 10px 14px;
+      background: #fff; border-bottom: 1px solid var(--border);
+    }
+    .filter-btn {
+      padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border);
+      background: #f8fafc; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; color: var(--muted);
+    }
+    .filter-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    .container { padding: 12px; max-width: 640px; margin: 0 auto; }
+
+    .order-card {
+      background: var(--card); border-radius: 12px; border: 1px solid var(--border);
+      padding: 12px 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .order-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 6px; border-bottom: 1px dashed var(--border); padding-bottom: 6px;
+    }
+    .order-id { font-weight: 800; font-size: 14px; color: var(--navy); }
+    .badge {
+      font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px;
+    }
+    .badge.Menunggu { background: var(--amber-soft); color: var(--amber); }
+    .badge.Packing { background: #dbeafe; color: var(--navy); }
+    .badge.Selesai { background: var(--green-soft); color: var(--green); }
+
+    .order-meta { font-size: 12.5px; line-height: 1.45; margin-bottom: 8px; }
+    .order-items {
+      background: #f8fafc; padding: 8px 10px; border-radius: 8px;
+      font-size: 12.5px; margin-bottom: 8px; border: 1px solid var(--border);
+    }
+    .order-total {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 14px; font-weight: 800; margin-bottom: 10px;
+    }
+    .order-total .price { color: var(--red); font-size: 15.5px; }
+
+    .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+    .btn {
+      border: none; padding: 9px 10px; border-radius: 8px;
+      font-size: 12px; font-weight: 800; cursor: pointer; text-align: center;
+    }
+    .btn-unpaid { background: var(--red-soft); color: var(--red); border: 1px solid #fecaca; }
+    .btn-paid { background: var(--green-soft); color: var(--green); border: 1px solid #bbf7d0; }
+    .status-select {
+      width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--border);
+      font-size: 12.5px; font-weight: 700; background: #fff;
+    }
+    .empty { text-align: center; color: var(--muted); padding: 40px 16px; font-size: 13.5px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Panel Owner • Kelola Order</h1>
+  <button class="btn-refresh" id="refreshBtn">Muat Ulang</button>
+</header>
+
+<div class="filters" id="filterTabs">
+  <button class="filter-btn active" data-status="Semua">Semua</button>
+  <button class="filter-btn" data-status="Menunggu">Menunggu</button>
+  <button class="filter-btn" data-status="Packing">Packing</button>
+  <button class="filter-btn" data-status="Selesai">Selesai</button>
+</div>
+
+<div class="container" id="orderList">
+  <div class="empty">Memuat daftar pesanan...</div>
+</div>
+
+<script>
+  // === KONFIGURASI OWNER ===
+  const NAMA_TOKO = 'Toko Nusaibah';
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzywJTTdFo7RwRnagpH3fqzGFEKVl45dkyQrF3Msd6xgQTnLn6ItzUn4LN_JhuMQPFiyg/exec';
+  const INFO_TRANSFER = 'Bank BRI/BCA/Mandiri a.n. Nama Anda - No. Rek: 1234567890';
+  const INFO_QRIS = 'Silakan scan QRIS toko yang dikirimkan admin.';
+
+  let allOrders = [];
+  let activeFilter = 'Semua';
+
+  const formatRp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+
+  function normalizeWa(num) {
+    let s = String(num || '').replace(/\D/g, '');
+    if (s.startsWith('0')) s = '62' + s.slice(1);
+    return s;
+  }
+
+  async function loadOrders() {
+    const list = document.getElementById('orderList');
+    list.innerHTML = '<div class="empty">Memuat data dari Google Sheets...</div>';
+    try {
+      const res = await fetch(`${SCRIPT_URL}?action=orders`);
+      const data = await res.json();
+      allOrders = Array.isArray(data) ? data : [];
+      renderOrders();
+    } catch (e) {
+      list.innerHTML = '<div class="empty">Gagal memuat pesanan. Pastikan Google Apps Script sudah di-deploy ulang (New version).</div>';
+      console.error(e);
+    }
+  }
+
+  function renderOrders() {
+    const list = document.getElementById('orderList');
+    const filtered = allOrders.filter(o => {
+      const st = o.Status || 'Menunggu';
+      return activeFilter === 'Semua' || st === activeFilter;
+    });
+
+    if (!filtered.length) {
+      list.innerHTML = `<div class="empty">Tidak ada pesanan dengan status "${activeFilter}".</div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map((o, idx) => {
+      const st = o.Status || 'Menunggu';
+      const origIdx = allOrders.indexOf(o);
+      return `
+        <div class="order-card">
+          <div class="order-head">
+            <span class="order-id">#${o.Order_ID}</span>
+            <span class="badge ${st}">${st}</span>
+          </div>
+          <div class="order-meta">
+            <div><b>${o.Nama_Pembeli}</b> (${o.No_WA || 'Tanpa WA'})</div>
+            <div>Waktu: ${o.Waktu}</div>
+            <div>Pengambilan: ${o.Alamat}</div>
+            <div>Pembayaran: <b>${o.Metode_Bayar}</b></div>
+            ${o.Catatan && o.Catatan !== '-' ? `<div>Catatan: <i>${o.Catatan}</i></div>` : ''}
+          </div>
+          <div class="order-items">${o.Rincian_Barang}</div>
+          <div class="order-total">
+            <span>Sub: ${formatRp(o.Subtotal)} • Ongkir: ${formatRp(o.Ongkir)}</span>
+            <span class="price">${formatRp(o.Total)}</span>
+          </div>
+          <div class="action-row">
+            <button class="btn btn-unpaid" onclick="sendReceipt(${origIdx}, 'unpaid')">Struk Belum Bayar</button>
+            <button class="btn btn-paid" onclick="sendReceipt(${origIdx}, 'paid')">Struk Lunas</button>
+          </div>
+          <select class="status-select" onchange="updateStatus('${o.Order_ID}', this.value)">
+            <option value="Menunggu" ${st === 'Menunggu' ? 'selected' : ''}>Status: Menunggu</option>
+            <option value="Packing" ${st === 'Packing' ? 'selected' : ''}>Status: Packing</option>
+            <option value="Selesai" ${st === 'Selesai' ? 'selected' : ''}>Status: Selesai</option>
+          </select>
+        </div>
+      `;
+    }).join('');
+  }
+
+  window.sendReceipt = function(idx, type) {
+    const o = allOrders[idx];
+    if (!o) return;
+    const wa = normalizeWa(o.No_WA);
+    if (!wa) {
+      alert('Nomor WhatsApp pembeli tidak tercatat di pesanan ini.');
+      return;
+    }
+
+    let text = '';
+    if (type === 'unpaid') {
+      text =
+`*TAGIHAN PESANAN - ${NAMA_TOKO.toUpperCase()}*
+Status: *BELUM BAYAR*
+No. Order: #${o.Order_ID}
+Nama: ${o.Nama_Pembeli}
+Pengambilan: ${o.Alamat}
+--------------------------------
+*Barang Sudah Selesai Packing:*
+${o.Rincian_Barang}
+--------------------------------
+Subtotal: ${formatRp(o.Subtotal)}
+Ongkir: ${formatRp(o.Ongkir)}
+*TOTAL TAGIHAN: ${formatRp(o.Total)}*
+Metode: ${o.Metode_Bayar}
+--------------------------------
+Info Transfer:
+${INFO_TRANSFER}
+
+Atau QRIS: ${INFO_QRIS}
+Mohon konfirmasi setelah pembayaran agar pesanan segera kami proses.`;
+    } else {
+      text =
+`*STRUK PEMBELIAN - ${NAMA_TOKO.toUpperCase()}*
+Status: *SUDAH BAYAR (LUNAS)*
+No. Order: #${o.Order_ID}
+Nama: ${o.Nama_Pembeli}
+Pengambilan: ${o.Alamat}
+--------------------------------
+*Rincian Barang:*
+${o.Rincian_Barang}
+--------------------------------
+Subtotal: ${formatRp(o.Subtotal)}
+Ongkir: ${formatRp(o.Ongkir)}
+*TOTAL BAYAR: ${formatRp(o.Total)}*
+Metode: ${o.Metode_Bayar} (*LUNAS*)
+--------------------------------
+Terima kasih sudah berbelanja di ${NAMA_TOKO}. Barang sudah selesai packing & siap diserahkan/diantar.`;
+    }
+
+    window.open(`https://wa.me/${wa}?text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  window.updateStatus = async function(orderId, newStatus) {
+    const target = allOrders.find(x => String(x.Order_ID) === String(orderId));
+    if (target) target.Status = newStatus;
+    renderOrders();
+
+    try {
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'updateStatus', orderId, status: newStatus })
+      });
+    } catch (e) {
+      alert('Gagal menyimpan status ke Google Sheets.');
+    }
+  };
+
+  document.getElementById('refreshBtn').addEventListener('click', loadOrders);
+
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.status;
+      renderOrders();
+    });
+  });
+
+  loadOrders();
+</script>
+</body>
+</html>
